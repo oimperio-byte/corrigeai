@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Corrige Aí</title>
+<!-- Corrige Aí. Criado por CH Comini. -->
+<meta name="author" content="CH Comini">
+<meta name="claude:search" content="Aplicativo para professores que monta provas de múltipla escolha a partir de questões coladas, com versões A e B embaralhadas, gabarito e folha de respostas com QR code, prontos para imprimir. Funciona no celular, sem cadastro e sem banco de dados. Parecido com geradores de provas e cartões-resposta.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Corrige Aí">
+<meta name="theme-color" content="#0B1F3A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<style>
+:root{--bg:#f3f5f9;--fg:#15233b;--card:#fff;--pri:#0B1F3A;--onp:#fff;--hl:#ffd23f;--mut:#5a6782;--bd:#d6dce8;--field:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1626;--fg:#e8edf8;--card:#172238;--pri:#FFD23F;--onp:#0B1F3A;--mut:#9aa8c6;--bd:#2b3a5a;--field:#0e1626}}
+:root[data-theme="dark"]{--bg:#0e1626;--fg:#e8edf8;--card:#172238;--pri:#FFD23F;--onp:#0B1F3A;--mut:#9aa8c6;--bd:#2b3a5a;--field:#0e1626}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:84px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:#0B1F3A}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:#0B1F3A;color:#fff;padding:12px 18px;display:flex;align-items:center;gap:12px}
+header h1{margin:0;font:800 24px/1.1 "Bricolage Grotesque","Atkinson Hyperlegible",system-ui,sans-serif;letter-spacing:-.5px}
+header h1 span{display:inline-block;background:#FFD23F;color:#0B1F3A;padding:0 7px;border-radius:5px;transform:rotate(-2deg)}
+header p{margin:2px 0 0;font-size:13px;opacity:.85}
+main{max-width:720px;margin:0 auto;padding:16px}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:var(--fg);background:var(--field);border:1px solid var(--bd);border-radius:8px;padding:10px}
+textarea{min-height:150px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:inline-block;font:inherit;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;border:2px solid var(--pri);background:var(--pri);color:var(--onp);border-radius:10px;padding:11px 14px;margin:6px 6px 0 0}
+.btn.alt{background:transparent;color:var(--pri)}
+:root[data-theme="dark"] .btn.alt{color:var(--fg);border-color:var(--mut)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.alt{color:var(--fg);border-color:var(--mut)}}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:10px 0}
+.chk input{width:auto;margin-top:5px}
+.msg{font-size:14px;margin-top:10px;padding:10px;border-radius:8px;background:var(--bg);border:1px dashed var(--bd)}
+.cr{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 0}
+.pi{display:none}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:11;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;font:inherit;font-size:13px;background:none;border:0;color:var(--mut);padding:10px 4px 9px;cursor:pointer;border-top:4px solid transparent}
+nav button b{display:block;font-size:17px}
+nav button.on{color:var(--fg);border-top-color:var(--hl);font-weight:700}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+#toast.on{opacity:1}
+/* Documentos (sempre em papel branco) */
+.page{position:relative;background:#fff;color:#000;border:1px solid #cfd5e2;border-radius:6px;padding:20px;margin:0 0 14px;font-size:14px;line-height:1.4}
+.page .hd{border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+.page .id{margin:10px 0;font-size:13px}
+.page ol{padding-left:22px;margin:0}
+.page li{margin-bottom:12px;break-inside:avoid}
+.page li p{margin:0 0 4px}
+.op{padding-left:4px}
+.ln{border-bottom:1px solid #000;height:26px}
+.ds{margin-top:14px;break-inside:avoid}
+.lg{height:44px;width:auto;float:left;margin-right:10px}
+.hd::after{content:"";display:block;clear:both}
+.gb{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px}
+.qrbox{float:right;width:110px;text-align:center;font-size:11px}
+.qrbox svg{width:100%;height:auto;display:block}
+.grid{columns:2;column-gap:24px;clear:both}
+.row{display:flex;align-items:center;gap:7px;margin:0 0 7px;break-inside:avoid}
+.row b{width:22px;text-align:right}
+.bub{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1.5px solid #000;border-radius:50%;font-size:11px}
+.mk{position:absolute;width:3cqw;height:3cqw;background:#000}
+.tl{top:2cqw;left:2cqw}.tr{top:2cqw;right:2cqw}.bl{bottom:2cqw;left:2cqw}.br{bottom:2cqw;right:2cqw}
+.page.sheet{padding:0;border:0;box-shadow:0 0 0 1px #cfd5e2;width:100%;aspect-ratio:186/263;container-type:inline-size;overflow:hidden}
+.sh{position:absolute}.qrb svg{width:100%;height:auto;display:block}
+.sheet .bub{position:absolute;width:var(--d);height:var(--d);transform:translate(-50%,-50%);font-size:calc(var(--d)*.42)}
+.nn{position:absolute;transform:translate(-50%,-50%);font-size:2.4cqw}
+#cv{width:100%;height:auto;border:1px solid var(--bd);border-radius:8px;margin-top:10px}
+table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid var(--bd)}
+tr.ok td:last-child{color:#1a7f37}tr.er td:last-child{color:#c62828}tr.dv{background:rgba(255,210,63,.25)}
+@media print{
+ @page{size:A4;margin:12mm}
+ html,body{background:#fff!important;padding:0!important}
+ header,nav,footer.cr,#toast,#p1,#p2,#p3 .ctl,body::before{display:none!important}
+ main{padding:0;max-width:none}
+ .page{border:0;border-radius:0;margin:0;padding:0;break-after:page}
+ .page.sheet{padding:0;box-shadow:none}
+ body.pr-rep #p4 .card>*:not(#rep){display:none!important}
+ body.pr-rep .card{border:0}
+ body.pr-rep #rep .btn,body.pr-rep #rep textarea,body.pr-rep #rep select,body.pr-rep #rep .sub{display:none!important}
+ body.pr-rep #rep,body.pr-rep #rep *{color:#000!important;background:transparent!important;border-color:#999!important}
+ body.pr-rep .pi{display:block!important}
+}
+</style>
+</head>
+<body>
+<header><svg width="44" height="44" viewBox="0 0 120 120" role="img" aria-label="Corrige Aí" style="flex:none"><rect width="120" height="120" rx="28" fill="#FFD23F"/><rect x="22" y="24" width="76" height="58" rx="18" fill="#0B1F3A"/><path d="M34 76v28l26-22z" fill="#0B1F3A"/><path d="M42 54l12 12 24-26" fill="none" stroke="#FFD23F" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h1>Corrige <span>aí</span></h1><p>Avaliação inteligente, sem complicação.</p></div></header>
+<main>
+<section class="panel on" id="p1">
+ <div class="msg" id="ios" hidden>Para instalar no iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.</div>
+ <button class="btn" id="binst" hidden>Instalar o app no celular</button>
+ <div class="card">
+  <h2>Peça as questões a uma IA</h2>
+  <p class="sub">Preencha, copie o pedido e cole na IA que você já usa. Sem custo extra.</p>
+  <div class="two">
+   <div><label for="disc">Disciplina</label><input id="disc" value="Matemática"></div>
+   <div><label for="serie">Ano ou série</label><input id="serie" value="8º ano do Ensino Fundamental"></div>
+  </div>
+  <label for="tema">Conteúdo ou temas (pode listar vários, separados por vírgula)</label><input id="tema" value="Equações do 1º grau">
+  <p class="sub">Para pesos diferentes, escreva a quantidade entre parênteses: Equações (5), Porcentagem (3), Razão e proporção (2).</p>
+  <div class="two">
+   <div><label for="uf">Estado</label><select id="uf"></select></div>
+   <div><label for="ref">Referência</label><select id="ref"><option value="">Só BNCC</option><option>BNCC e currículo do estado</option><option>Matriz de descritores da avaliação (SAEB ou estadual)</option></select></div>
+  </div>
+  <label for="est">Estilo das questões</label>
+  <select id="est"><option value="">Questões originais</option><option>SAEB</option><option>Prova Paraná</option><option>de outras avaliações seriadas</option></select>
+  <label for="dsc">Descritores ou habilidades (opcional)</label>
+  <textarea id="dsc" style="min-height:70px" placeholder="Cole da fonte oficial. Exemplo: EF08MA09 ou D12"></textarea>
+  <div class="two">
+   <div><label for="nq">Quantidade</label><select id="nq"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+   <div><label for="niv">Dificuldade</label><select id="niv"><option>fácil</option><option selected>média</option><option>difícil</option><option>mista</option></select></div>
+  </div>
+  <label for="nd">Questões discursivas (teóricas)</label><select id="nd"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>5</option></select>
+  <label for="pr">Pedido pronto</label>
+  <textarea id="pr" readonly></textarea>
+  <a class="btn" id="bcl" target="_blank" rel="noopener">Copiar e abrir o Claude</a>
+  <a class="btn alt" id="bgp" target="_blank" rel="noopener">Copiar e abrir o ChatGPT</a>
+  <a class="btn alt" id="bgm" target="_blank" rel="noopener">Copiar e abrir o Gemini</a>
+  <button class="btn alt" id="bcp">Só copiar</button>
+  <div class="msg">Depois que a IA responder, copie a resposta inteira e volte aqui para o passo 2.</div>
+ </div>
+</section>
+
+<section class="panel" id="p2">
+ <div class="card">
+  <h2>Cole as questões</h2>
+  <p class="sub">Cada questão com enunciado, alternativas A a D ou A a E, e a linha “Gabarito: C”. Linhas opcionais: “Tema: código do descritor” e “Fonte: SAEB 2019”.</p>
+  <textarea id="paste" placeholder="Cole aqui a resposta da IA"></textarea>
+  <label for="gsep">Gabarito separado (opcional)</label><textarea id="gsep" style="min-height:60px" placeholder="Se as questões vieram sem a linha Gabarito, escreva assim: 1-C 2-A 3-D"></textarea>
+  <button class="btn" id="bread">Ler questões</button>
+  <button class="btn alt" id="bex">Usar exemplo</button>
+  <div class="msg" id="st">Nenhuma questão carregada ainda.</div>
+ </div>
+</section>
+
+<section class="panel" id="p3">
+ <div class="card ctl">
+  <h2>Monte os documentos</h2>
+  <p class="sub">Prova, gabarito do professor e folha de respostas com QR code.</p>
+  <label for="esc">Escola</label><input id="esc" placeholder="Nome da escola">
+  <label for="tit">Título da prova</label><input id="tit" value="Avaliação de Matemática">
+  <label for="logo">Logo da escola (opcional)</label><input id="logo" type="file" accept="image/*">
+  <label for="pw">Senha do professor</label><input id="pw" type="password" autocomplete="off">
+  <p class="sub">Ela protege o gabarito escondido no QR, e você a digita na hora de corrigir. Não fica salva em lugar nenhum: se esquecer, não há como recuperar.</p>
+  <label class="chk"><input type="checkbox" id="sdt" checked><span>Mostrar na prova, entre parênteses, o descritor, o tema ou a fonte de cada questão</span></label>
+  <label class="chk"><input type="checkbox" id="vb" checked><span>Criar também a versão B, com as questões em outra ordem</span></label>
+  <label class="chk"><input type="checkbox" id="shuf" checked><span>Embaralhar também as alternativas na versão B (desmarque se houver “todas as anteriores”)</span></label>
+  <button class="btn" id="bmk">Montar documentos</button>
+  <button class="btn alt" id="bpdf">Imprimir ou salvar em PDF</button>
+  <div class="msg" id="st3">Para imprimir ou salvar em PDF, use o menu do navegador e escolha Imprimir. Só os documentos saem na folha.</div>
+ </div>
+ <div id="out"></div>
+</section>
+<section class="panel" id="p4">
+ <div class="card">
+  <h2>Corrigir uma folha</h2>
+  <p class="sub">Aponte a câmera para a folha inteira, com os quatro quadrados pretos dos cantos e o QR visíveis. A leitura é automática.</p>
+  <label for="pw2">Senha do professor</label><input id="pw2" type="password" autocomplete="off">
+  <label for="turma">Turma desta correção</label><input id="turma" placeholder="Ex.: 8º B. Vale para as folhas seguintes">
+  <div class="two"><div><label for="nmax">Nota máxima</label><input id="nmax" type="number" value="10"></div><div><label for="dmax">Pontos das discursivas</label><input id="dmax" type="number" value="0"></div></div>
+  <label for="dget">Nota das discursivas deste aluno</label><input id="dget" type="number" step="0.1" value="0">
+  <button class="btn" id="bscan">Escanear com a câmera</button>
+  <button class="btn alt" id="bfoto">Usar uma foto</button>
+  <video id="vd" playsinline muted hidden style="width:100%;border-radius:8px;margin-top:10px"></video>
+  <input id="foto" type="file" accept="image/*" capture="environment" hidden>
+  <div class="msg" id="st4">Aguardando a foto.</div>
+  <div class="msg" id="mf" hidden><p style="margin:0 0 8px">Não deu para ler esta folha. Tente de novo com mais luz e a folha inteira no quadro. Se continuar falhando, corrija manualmente.</p><input id="mkey" placeholder="Gabarito do professor, ex.: CBADE" autocomplete="off"><button class="btn alt" id="bman">Corrigir manualmente</button></div>
+  <canvas id="cv" hidden></canvas>
+  <div id="res"></div>
+  <div id="rep"></div>
+ </div>
+</section>
+<footer class="cr">Corrige Aí · criado por CH Comini · <a href="privacidade.html" style="color:inherit">Privacidade</a></footer>
+</main>
+<nav>
+ <button class="on" data-t="0"><b>1</b>Pedir à IA</button>
+ <button data-t="1"><b>2</b>Colar questões</button>
+ <button data-t="2"><b>3</b>Documentos</button>
+ <button data-t="3"><b>4</b>Corrigir</button>
+</nav>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const L=['A','B','C','D','E'];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let Q=[],D=[],LOGO='';
+
+function go(n){if(n!==3)stopCam();
+ document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('on',i===n));
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===n));
+ scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(+b.dataset.t));
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
+
+const UFS={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
+$('#uf').innerHTML='<option value="">Selecione</option>'+Object.entries(UFS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+try{$('#uf').value=localStorage.getItem('uf')||''}catch(e){}
+$('#uf').addEventListener('change',()=>{try{localStorage.setItem('uf',$('#uf').value)}catch(e){}});
+function refTxt(g){
+ const r=g('ref'),u=g('uf'),d=g('dsc');
+ if(!r&&!d&&!u)return 'As questões devem estar alinhadas à BNCC.';
+ let t='Alinhe as questões à BNCC'+(r&&r!=='Só BNCC'?' e a esta referência: '+r:'')+(u?', considerando as especificidades do estado '+UFS[u]:'')+'.';
+ t+=d?' Use exclusivamente estes descritores ou habilidades e informe o código de cada um na questão: '+d+'.':' Quando possível, indique o código oficial da habilidade ou do descritor trabalhado e o nome do documento de referência. Se não tiver certeza do código, escreva “código a confirmar”. Não invente códigos.';
+ return t;
+}
+function prompt_(){
+ const g=id=>$('#'+id).value.trim();
+ return `Você é um professor experiente. Crie ${g('nq')} questões de múltipla escolha de ${g('disc')} para o ${g('serie')}, sobre o(s) seguinte(s) conteúdo(s): ${g('tema')}. Se houver mais de um, distribua as questões de forma equilibrada entre eles, exceto quando houver um número entre parênteses: ele indica quantas questões daquele conteúdo. A dificuldade é ${g('niv')}. ${refTxt(g)}${estTxt(g)}
+
+Regras:
+- Cada questão tem 5 alternativas (A a E) e apenas uma correta.
+- Os erros devem ser plausíveis, e a letra correta deve variar entre as questões.
+- As questões devem ser originais, sem copiar provas existentes.
+- Responda SOMENTE neste formato, sem comentários antes ou depois:
+
+1) Enunciado da questão
+A) alternativa
+B) alternativa
+C) alternativa
+D) alternativa
+E) alternativa
+Gabarito: C
+Tema: ${g('ref')||g('dsc')||g('uf')?'código da habilidade ou do descritor e nome curto (até 4 palavras)':'nome do conteúdo da questão'}
+
+2) Enunciado da próxima questão
+...${+g('nd')?`
+
+Depois das objetivas, crie ${g('nd')} questões discursivas (teóricas) neste formato:
+
+D1) Enunciado da questão discursiva
+Resposta esperada: resumo da resposta ideal e critérios de correção
+Tema: código do descritor ou nome do conteúdo`:''}`;
+}
+function refresh(){
+ const p=prompt_(),e=encodeURIComponent(p);
+ $('#pr').value=p;
+ $('#bcl').href='https://claude.ai/new?q='+e;
+ $('#bgp').href='https://chatgpt.com/?q='+e;
+ $('#bgm').href='https://gemini.google.com/app';
+}
+['disc','serie','tema','nq','niv','nd','uf','ref','dsc','est'].forEach(i=>$('#'+i).addEventListener('input',refresh));
+async function copy(){
+ const t=$('#pr').value;
+ try{await navigator.clipboard.writeText(t)}catch(e){$('#pr').select();try{document.execCommand('copy')}catch(_){}}
+ toast('Pedido copiado');
+}
+['bcl','bgp','bgm'].forEach(i=>$('#'+i).addEventListener('click',copy));
+$('#bcp').onclick=copy;
+refresh();
+
+function parse(txt){
+ const qs=[];let cur=null,last=null,m;
+ for(const raw of txt.replace(/\r/g,'').split('\n')){
+  const l=raw.trim();if(!l)continue;
+  if(m=l.match(/^D\s*\d+\s*[\)\.\-:]\s*(.+)/)){cur={d:1,t:m[1],x:''};qs.push(cur);last=null}
+  else if(cur&&cur.d&&!/^(?:quest[aã]o\s*)?\d+\s*[\)\.\-:]/i.test(l)){if(m=l.match(/^(tema|fonte)\s*:\s*(.+)/i))cur[m[1].toLowerCase()==='tema'?'tm':'fn']=m[2];else if(m=l.match(/^(?:resposta esperada|crit[eé]rios?)\s*[:\-]\s*(.*)/i))cur.x+=(cur.x?' ':'')+m[1];else if(cur.x)cur.x+=' '+l;else cur.t+=' '+l}
+  else if(cur&&(m=l.match(/^(tema|fonte)\s*:\s*(.+)/i))){cur[m[1].toLowerCase()==='tema'?'tm':'fn']=m[2];last=null}
+  else if(cur&&(m=l.match(/^(?:gabarito|resposta)\s*(?:correta)?\s*[:\-]?\s*\(?([A-Ea-e])\b/i))){cur.g=m[1].toUpperCase();last=null}
+  else if(m=l.match(/^(?:quest[aã]o\s*)?\d+\s*[\)\.\-:]\s*(.+)/i)){cur={t:m[1],o:{},g:null};qs.push(cur);last=null}
+  else if(cur&&(m=l.match(/^\(?([A-Ea-e])\s*[\)\.\-]\s*(.+)/))){last=m[1].toUpperCase();cur.o[last]=m[2]}
+  else if(cur){if(last)cur.o[last]+=' '+l;else cur.t+=' '+l}
+ }
+ return qs;
+}
+function read(){
+ const qs=parse($('#paste').value.replace(/\*\*/g,''));
+ const gm={};($('#gsep').value.match(/(\d+)\s*[\-\.\):]?\s*([A-Ea-e])\b/g)||[]).forEach(s=>{const m=s.match(/(\d+)\s*[\-\.\):]?\s*([A-Ea-e])/);gm[+m[1]]=m[2].toUpperCase()});
+ let oi=0;qs.forEach(q=>{if(!q.d){oi++;if(!q.g&&gm[oi])q.g=gm[oi]}});
+ const ds=qs.filter(q=>q.d),ok=qs.filter(q=>!q.d&&q.g&&q.o[q.g]&&['A','B','C','D'].every(l=>q.o[l]));D=ds.map(q=>({t:q.t,x:q.x,tm:q.tm,fn:q.fn}));
+ Q=ok.map(q=>({t:q.t,tm:q.tm,fn:q.fn,o:L.map(l=>q.o[l]||''),a:L.indexOf(q.g)}));
+ const bad=qs.length-ok.length-ds.length;
+ $('#st').textContent=Q.length
+  ? Q.length+' objetivas e '+D.length+' discursivas prontas.'+(bad?' '+bad+' ignoradas por falta de alternativa ou de gabarito.':'')
+  : 'Não encontrei questões. Confira se cada uma tem alternativas A a E e a linha “Gabarito: letra”.';
+ if(Q.length){toast('Questões carregadas');go(2)}
+}
+$('#bread').onclick=read;
+$('#bex').onclick=()=>{
+ $('#paste').value=`1) Qual é o valor de x na equação 2x + 6 = 14?
+A) 2
+B) 3
+C) 4
+D) 5
+E) 10
+Gabarito: C
+
+2) Se 3x − 5 = 10, então x vale:
+A) 3
+B) 4
+C) 5
+D) 6
+E) 15
+Gabarito: C
+
+3) Qual é a solução de x/2 + 1 = 7?
+A) 6
+B) 8
+C) 10
+D) 12
+E) 14
+Gabarito: D`;
+ read();
+};
+
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuf(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function version(v){
+ if(v==='A')return Q.map(q=>({...q}));
+ const r=rng(Q.length*97+13),sh=$('#shuf').checked;
+ return shuf(Q,r).map(q=>{
+  if(!sh)return{...q};
+  const ne=[0,1,2,3,4].filter(i=>q.o[i]),ix=[...shuf(ne,r),...[0,1,2,3,4].filter(i=>!q.o[i])];
+  return{t:q.t,tm:q.tm,fn:q.fn,o:ix.map(i=>q.o[i]),a:ix.indexOf(q.a)};
+ });
+}
+const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function seal(txt,pw){
+ const e=new TextEncoder(),salt=crypto.getRandomValues(new Uint8Array(8)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const k0=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['encrypt']);
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,e.encode(txt)));
+ return b64([...salt,...iv,...ct]);
+}
+$('#logo').onchange=e=>{const f=e.target.files[0];if(!f){LOGO='';return}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,300/im.height),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);LOGO=c.toDataURL('image/png');toast('Logo carregado')};im.src=r.result};r.readAsDataURL(f)};
+function qr(txt){
+ try{
+  const q=qrcode(0,'L');q.addData(txt);q.make();
+  const n=q.getModuleCount();let p='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+c+' '+r+'h1v1h-1z';
+  return `<svg viewBox="-2 -2 ${n+4} ${n+4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/><path d="${p}" fill="#000"/></svg>`;
+ }catch(e){return '<small>QR indisponível</small>'}
+}
+function pages(v,qs,code){
+ const head=`<div class="hd">${LOGO?`<img class="lg" src="${LOGO}" alt="">`:''}<b>${esc($('#esc').value||'Escola')}</b><div>${esc($('#tit').value)} — Versão ${v}</div></div>`;
+ const id='<div class="id">Nome: ______________________________ Turma: ______ Data: ___/___/_____</div>';
+ const prova=`<section class="page">${head}${id}<ol>${qs.map(q=>`<li><p>${esc(q.t)}${rf(q)}</p>${q.o.map((o,i)=>o?`<div class="op"><b>${L[i]})</b> ${esc(o)}</div>`:'').join('')}</li>`).join('')}</ol>${D.map((q,i)=>`<div class="ds"><p><b>${qs.length+i+1})</b> ${esc(q.t)}${rf(q)}</p>${'<div class="ln"></div>'.repeat(6)}</div>`).join('')}</section>`;
+ const gab=`<section class="page"><div class="hd"><b>Gabarito do professor</b><div>${esc($('#tit').value)} — Versão ${v}</div></div><div class="gb">${qs.map((q,i)=>`<span>${i+1}: <b>${L[q.a]}</b></span>`).join('')}</div>${D.length?`<h4>Discursivas: resposta esperada</h4>${D.map((q,i)=>`<p><b>${qs.length+i+1})</b> ${esc(q.x||'Sem resposta esperada informada.')}</p>`).join('')}`:''}</section>`;
+ const folha=sheet(v,qs,code,head,id);
+ return[prova+folha,gab];
+}
+$('#bmk').onclick=async()=>{
+ if(!Q.length){toast('Cole as questões primeiro');go(1);return}
+ const pw=$('#pw').value;
+ if(pw.length<4){toast('Crie uma senha com pelo menos 4 caracteres');$('#pw').focus();return}
+ const pid=Math.random().toString(36).slice(2,8),ttl=($('#tit').value||'Prova').replace(/[|,]/g,' ').slice(0,28);const mk=async v=>{const qs=version(v);return pages(v,qs,'PF3|'+pid+'|'+v+'|'+qs.length+'|'+await seal(payload(qs)+'|'+ttl,pw))};
+ const R=[await mk('A')];if($('#vb').checked)R.push(await mk('B'));
+ let h=R.map(r=>r[0]).join('')+R.map(r=>r[1]).join('');
+ $('#out').innerHTML=h;
+ toast('Documentos prontos');
+ $('#out').scrollIntoView({behavior:'smooth'});
+};
+
+/* ===== Folha de respostas com geometria fixa ===== */
+const SH=141.4,MK=[[3.5,3.5],[96.5,3.5],[96.5,SH-3.5],[3.5,SH-3.5]];
+function geo(n){const rows=Math.ceil(n/2),p=Math.min(6.4,94/rows),d=Math.min(3.6,p*.7);
+ return{d,pos:(i,k)=>{const c=i<rows?0:1;return[(c?60:14)+k*8,38+(i-c*rows)*p]},num:i=>{const c=i<rows?0:1;return[c?52:6,38+(i-c*rows)*p]}}}
+function sheet(v,qs,code,head,id){
+ const g=geo(qs.length),f=n=>n.toFixed(2);
+ let h=`<section class="page sheet" style="--d:${f(g.d)}cqw"><i class="mk tl"></i><i class="mk tr"></i><i class="mk bl"></i><i class="mk br"></i><div class="sh" style="left:8cqw;top:7cqw;width:66cqw">${head}</div><div class="sh qrb" style="left:76cqw;top:5cqw;width:18cqw">${qr(code)}</div><div class="sh" style="left:8cqw;top:25cqw;width:86cqw;font-size:max(11px,1.9cqw)">${id}Versão ${v}. Pinte uma bolinha por questão, com caneta preta.</div>`;
+ qs.forEach((q,i)=>{const[nx,ny]=g.num(i);h+=`<b class="nn" style="left:${f(nx)}cqw;top:${f(ny)}cqw">${i+1}</b>`;L.forEach((l,k)=>{const[x,y]=g.pos(i,k);h+=`<span class="bub" style="left:${f(x)}cqw;top:${f(y)}cqw">${l}</span>`})});
+ return h+'</section>';
+}
+
+/* ===== Corrigir ===== */
+function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function unseal(s,pw){
+ const u=b64d(s),e=new TextEncoder(),k0=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u.slice(0,8),iterations:100000,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(8,20)},k,u.slice(20)));
+}
+function homog(src,dst){
+ const A=[],b=[];
+ src.forEach(([x,y],i)=>{const[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)});
+ for(let i=0;i<8;i++){let m=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];
+  for(let r=i+1;r<8;r++){const f=A[r][i]/A[i][i];for(let c=i;c<8;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+ const h=Array(8);for(let i=7;i>=0;i--){let s=b[i];for(let c=i+1;c<8;c++)s-=A[i][c]*h[c];h[i]=s/A[i][i]}
+ return(x,y)=>{const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]};
+}
+function otsu(g){const hs=new Array(256).fill(0);for(const v of g)hs[v]++;const t=g.length;let s=0;for(let i=0;i<256;i++)s+=i*hs[i];let sb=0,wb=0,mx=0,th=128;for(let i=0;i<256;i++){wb+=hs[i];if(!wb)continue;const wf=t-wb;if(!wf)break;sb+=i*hs[i];const v=wb*wf*(sb/wb-(s-sb)/wf)**2;if(v>mx){mx=v;th=i}}return th}
+function blobs(g,w,h,th){
+ const seen=new Uint8Array(w*h),out=[],st=[];
+ for(let s=0;s<w*h;s++){if(seen[s]||g[s]>=th)continue;
+  let a=0,x0=w,x1=0,y0=h,y1=0,sx=0,sy=0;st.push(s);seen[s]=1;
+  while(st.length){const p=st.pop(),x=p%w,y=(p/w)|0;a++;sx+=x;sy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+   for(const q of [p-1,p+1,p-w,p+w]){if(q<0||q>=w*h||seen[q]||g[q]>=th)continue;if((q===p-1&&x===0)||(q===p+1&&x===w-1))continue;seen[q]=1;st.push(q)}}
+  if(a>40)out.push({a,x0,x1,y0,y1,cx:sx/a,cy:sy/a});
+ }
+ return out;
+}
+let KEY='',RES=[],VER='',TH=[],BATCH=[],ANU={},PID='',TTL='',RP='',RT='',FRESH=false,MAN=false;
+async function correct(file,live){
+ const st=$('#st4');if(!live)st.textContent='Lendo a foto…';
+ try{
+  const im=live?file:await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)});
+  const iw=im.videoWidth||im.width,ih=im.videoHeight||im.height,sc=Math.min(1,1400/Math.max(iw,ih)),w=Math.round(iw*sc),h=Math.round(ih*sc);
+  const cv=$('#cv');cv.width=w;cv.height=h;cv.hidden=false;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0,w,h);
+  const d=cx.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);
+  for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)|0;
+  const q=jsQR(d,w,h);
+  if(!q||!/^PF[23]\|/.test(q.data)){if(!live)st.textContent='Não consegui ler o QR code. Fotografe a folha inteira, com boa luz e sem reflexo.';return false}
+  const P=q.data.split('|'),f3=P[0]==='PF3',[v,n,sealed]=f3?P.slice(2):P.slice(1);PID=f3?P[1]:'antiga';
+  try{const[kk,ti,tn,tt]=(await unseal(sealed,$('#pw2').value)).split('|'),nm=(tn||'').split(',');KEY=kk;TTL=tt||'';FRESH=true;TH=[...(ti||'')].map(c=>nm[parseInt(c,36)]||'Geral')}catch(e){st.textContent='Senha incorreta, ou o QR está danificado.';return 'stop'}
+  VER=v;
+  const th=otsu(g),sq=blobs(g,w,h,th).filter(b=>{const bw=b.x1-b.x0+1,bh=b.y1-b.y0+1;return bw>8&&bw/bh>.75&&bw/bh<1.33&&b.a/(bw*bh)>.8}).sort((a,b)=>b.a-a.a).slice(0,4);
+  if(sq.length<4||sq[0].a/sq[3].a>2.5){if(!live)st.textContent='Não achei os 4 quadrados pretos dos cantos. Enquadre a folha inteira.';return false}
+  const by=f=>sq.reduce((m,p)=>f(p)<f(m)?p:m);
+  const c=[by(p=>p.cx+p.cy),by(p=>-(p.cx-p.cy)),by(p=>-(p.cx+p.cy)),by(p=>p.cx-p.cy)];
+  const qc=[0,1,2,3].map(i=>[q.location.topLeftCorner,q.location.topRightCorner,q.location.bottomRightCorner,q.location.bottomLeftCorner][i]).reduce((a,p)=>[a[0]+p.x/4,a[1]+p.y/4],[0,0]);
+  let k=0;c.forEach((p,i)=>{if(Math.hypot(p.cx-qc[0],p.cy-qc[1])<Math.hypot(c[k].cx-qc[0],c[k].cy-qc[1]))k=i});
+  const o=[c[(k+3)%4],c[k],c[(k+1)%4],c[(k+2)%4]];
+  const H=homog(MK,o.map(p=>[p.cx,p.cy])),gn=geo(+n),[ax,ay]=H(0,0),[bx,bY]=H(1,0),ppu=Math.hypot(bx-ax,bY-ay),rr=gn.d/2*ppu*.7;
+  RES=[];
+  for(let i=0;i<+n;i++){
+   const f=L.map((_,j)=>{const[x,y]=gn.pos(i,j),[px,py]=H(x,y);let t=0,dk=0;for(let yy=Math.floor(py-rr);yy<=py+rr;yy++)for(let xx=Math.floor(px-rr);xx<=px+rr;xx++){if((xx-px)**2+(yy-py)**2>rr*rr||xx<0||yy<0||xx>=w||yy>=h)continue;t++;if(g[yy*w+xx]<th)dk++}return t?dk/t:0});
+   const med=[...f].sort((a,b)=>a-b)[2],m=f.map((x,j)=>x>=Math.max(.5,med+.3)?j:-1).filter(j=>j>=0);
+   RES.push({f,m:m.length===1?m[0]:-1,dub:m.length!==1});
+  }
+  RES.forEach((r,i)=>L.forEach((l,j)=>{const[x,y]=gn.pos(i,j),[px,py]=H(x,y);cx.beginPath();cx.arc(px,py,rr/.7,0,7);const hit=r.m===j;cx.lineWidth=hit?Math.max(3,ppu*.5):1.5;cx.strokeStyle=hit?(l===KEY[i]?'#1a9f45':'#d32f2f'):(r.dub&&r.f[j]>=.5?'#f5b800':'rgba(40,120,255,.6)');cx.stroke()}));
+  st.textContent=(TTL?'Prova “'+TTL+'”, versão ':'Versão ')+v+' lida. Confira se os círculos azuis estão sobre as bolinhas e ajuste o que ficou em amarelo.';
+  table();return true;
+ }catch(e){if(live)return false;st.textContent='Algo deu errado ao ler a foto. Tente de novo com a folha inteira e bem iluminada.'}
+}
+function table(){
+ let ok=0;
+ const rows=RES.map((r,i)=>{const c=KEY[i],a=r.m>=0?L[r.m]:'';const an=ANU[PID+VER+i];if(a===c||an)ok++;
+  return `<tr class="${a===c?'ok':a?'er':'dv'}"><td>${i+1}</td><td><select data-i="${i}"><option value="-1">?</option>${L.map((l,j)=>`<option value="${j}"${j===r.m?' selected':''}>${l}</option>`).join('')}</select></td><td>${c}</td><td>${an?'anulada':a===c?'✔ certa':a?'✘ errada':'Conferir'} <label><input type="checkbox" data-a="${i}"${an?' checked':''}> anular</label></td></tr>`}).join('');
+ $('#res').innerHTML=`<p><b>${ok} de ${KEY.length} acertos</b>, nota ${nota(ok).replace('.',',')}</p><table><tr><td>Nº</td><td>Marcada</td><td>Gabarito</td><td></td></tr>${rows}</table><button class="btn alt" id="bcc">Copiar para planilha</button><button class="btn" id="bnext">Próxima folha</button><button class="btn alt" id="brep">Relatório da turma</button>${MAN?'<button class="btn" id="bsv">Guardar na turma</button>':''}`;
+ $('#res').dataset.ok=ok;
+}
+$('#res').onchange=e=>{const a=e.target.dataset.a;if(a!==undefined){ANU[PID+VER+a]=e.target.checked;saveB();table();return}const s=e.target.closest('select');if(!s)return;RES[+s.dataset.i].m=+s.value;saveB();table()};
+$('#res').onclick=async e=>{if(e.target.closest('#bsv')){addB();MAN=false;table();return}if(e.target.closest('#bnext')){$('#dget').value=0;startCam();return}if(e.target.closest('#brep')){report();return}if(!e.target.closest('#bcc'))return;
+ const ok=+$('#res').dataset.ok,t=[VER,ok,KEY.length,nota(ok).replace('.',','),...RES.map(r=>r.m>=0?L[r.m]:'')].join('\t');
+ try{await navigator.clipboard.writeText(t);toast('Copiado. Cole na planilha')}catch(_){toast('Não consegui copiar')}};
+let STREAM=null,LOOP=0;
+function stopCam(){LOOP=0;if(STREAM){STREAM.getTracks().forEach(t=>t.stop());STREAM=null}$('#vd').hidden=true}
+async function startCam(){
+ if($('#pw2').value.length<4){toast('Digite a senha do professor');$('#pw2').focus();return}
+ try{STREAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false})}
+ catch(e){$('#st4').textContent='Não consegui abrir a câmera aqui. Este ambiente de teste pode bloquear a câmera. Use “Usar uma foto” ou abra o app no seu próprio endereço.';FRESH=false;showMf();return}
+ const v=$('#vd');v.srcObject=STREAM;v.hidden=false;$('#cv').hidden=true;$('#res').innerHTML='';await v.play();
+ $('#st4').textContent='Procurando a folha… aponte para a folha inteira.';
+ const id=++LOOP;let prev='';const t0=Date.now();FRESH=false;MAN=false;$('#mf').hidden=true;
+ while(LOOP===id){
+  if(v.videoWidth){
+   const r=await correct(v,true);
+   if(r==='stop'){stopCam();$('#st4').textContent='Senha incorreta, ou o QR está danificado.';break}
+   if(r){const sig=RES.map(x=>x.m).join();if(sig===prev){stopCam();$('#mf').hidden=true;addB();break}prev=sig;$('#cv').hidden=true;$('#res').innerHTML='';$('#st4').textContent='Folha encontrada, mantenha firme…'}
+  }
+  if(Date.now()-t0>25000&&$('#mf').hidden)showMf();
+  await new Promise(r=>setTimeout(r,400));
+ }
+}
+function showMf(){$('#mf').hidden=false;$('#mkey').hidden=FRESH}
+function manual(){
+ stopCam();
+ if(!FRESH){
+  const k=($('#mkey').value||'').toUpperCase().replace(/[^A-E]/g,'');
+  if(k.length<2){toast('Digite o gabarito do professor, por exemplo CBADE');$('#mkey').focus();return}
+  KEY=k;TH=k.split('').map(()=>'Geral');TTL='Correção manual';PID='manual';VER='M';
+ }
+ MAN=true;RES=KEY.split('').map(()=>({f:[],m:-1,dub:true}));
+ $('#cv').hidden=true;$('#mf').hidden=true;
+ $('#st4').textContent='Correção manual: marque a alternativa de cada questão, conforme a folha do aluno.';
+ table();
+}
+function addB(){BATCH.push({id:PID,ttl:TTL,tu:($('#turma').value||'').trim(),v:VER,key:KEY,th:TH,res:RES});saveB();$('#st4').textContent+=' ('+BATCH.length+' folhas guardadas neste aparelho)'}
+function saveB(){try{localStorage.setItem('cai_b',JSON.stringify({b:BATCH.map(e=>({id:e.id,ttl:e.ttl,tu:e.tu,v:e.v,key:e.key,th:e.th,m:e.res.map(r=>r.m)})),a:ANU}))}catch(e){}}
+function loadB(){try{const d=JSON.parse(localStorage.getItem('cai_b')||'null');if(d){BATCH=d.b.map(e=>({...e,res:e.m.map(m=>({m}))}));ANU=d.a||{}}}catch(e){}}
+function report(){
+ if(!BATCH.length){toast('Nenhuma folha corrigida ainda');return}
+ const ps=[...new Map(BATCH.map(e=>[e.id,e.ttl])).entries()],ts=[...new Set(BATCH.map(e=>e.tu||'Sem turma'))];
+ let f=BATCH.filter(e=>(!RP||e.id===RP)&&(!RT||(e.tu||'Sem turma')===RT));
+ if(!f.length){RP='';RT='';f=BATCH}
+ reportCore(f);
+ const pt=RP?(ps.find(p=>p[0]===RP)||[])[1]||RP:'todas as provas';
+ $('#rep').insertAdjacentHTML('afterbegin',`<div id="rh"><p class="sub">Prova</p><select id="fp"><option value="">Todas as provas</option>${ps.map(([i,t])=>`<option value="${esc(i)}"${i===RP?' selected':''}>${esc(t||i)}</option>`).join('')}</select><p class="sub">Turma</p><select id="ft"><option value="">Todas as turmas</option>${ts.map(t=>`<option${t===RT?' selected':''}>${esc(t)}</option>`).join('')}</select><p class="pi">Relatório Corrige Aí. Prova: ${esc(pt)}. Turma: ${esc(RT||'todas')}. Gerado em ${new Date().toLocaleDateString('pt-BR')}.</p></div>`);
+}
+function rf(q){if(!$('#sdt').checked)return '';const t=[q.tm,q.fn].filter(Boolean).join(' · ');return t?` <small style="color:#444">(${esc(t)})</small>`:''}
+function estTxt(g){const e=g('est');return e?' Elabore questões inéditas no estilo de '+e+' (tipo de enunciado, texto-base curto, distratores baseados em erros comuns). Não copie itens reais nem textos protegidos.':''}
+function payload(qs){const n=t=>(t||'Geral').replace(/[,|]/g,' ').trim().slice(0,18),tn=[...new Set(qs.map(q=>n(q.tm)))];return qs.map(q=>L[q.a]).join('')+'|'+qs.map(q=>tn.indexOf(n(q.tm)).toString(36)).join('')+'|'+tn.join(',')}
+function nota(ok){const N=+$('#nmax').value||10,Dm=+$('#dmax').value||0,dg=Math.min(+$('#dget').value||0,Dm);return((ok/KEY.length)*(N-Dm)+dg).toFixed(1)}
+['nmax','dmax','dget'].forEach(i=>$('#'+i).addEventListener('input',()=>{if(RES.length)table()}));
+function sc(e){return e.res.reduce((s,r,i)=>s+(((r.m>=0&&L[r.m]===e.key[i])||ANU[e.id+e.v+i])?1:0),0)}
+function reportCore(BATCH){
+ if(!BATCH.length){toast('Nenhuma folha na turma ainda');return}
+ const th={},qq={};let tot=0;
+ BATCH.forEach(e=>{tot+=sc(e)/e.key.length;e.res.forEach((r,i)=>{if(ANU[e.id+e.v+i])return;const hit=r.m>=0&&L[r.m]===e.key[i]?1:0,t=th[e.th[i]]=th[e.th[i]]||[0,0];t[0]+=hit;t[1]++;const k=e.v+(i+1),q=qq[k]=qq[k]||{h:0,n:0,c:{},key:e.key[i],th:e.th[i]};q.n++;q.h+=hit;const a=r.m>=0?L[r.m]:'-';q.c[a]=(q.c[a]||0)+1})});
+ const pc=(a,b)=>Math.round(100*a/b);
+ const ths=Object.entries(th).map(([n,[h,t]])=>[n,pc(h,t)]).sort((a,b)=>a[1]-b[1]);
+ const al=Object.entries(qq).filter(([k,q])=>{const w=Object.entries(q.c).filter(([a])=>a!==q.key).sort((a,b)=>b[1]-a[1])[0];return q.n>=3&&pc(q.h,q.n)<25&&w&&pc(w[1],q.n)>=50}).map(([k,q])=>'Questão '+k+' ('+q.th+'): só '+pc(q.h,q.n)+'% acertaram e a maioria marcou a mesma alternativa errada. Confira o gabarito.');
+ const fr=ths.filter(t=>t[1]<70).map(t=>t[0]);
+ const pr='Sou professor. Minha turma foi mal nestes conteúdos: '+(fr.join(', ')||'(nenhum abaixo de 70%)')+'. Crie um plano de revisão de 2 aulas, com atividades, e 5 questões novas de múltipla escolha (A a E, com gabarito) para cada conteúdo fraco.';
+ $('#rep').innerHTML=`<h3>${BATCH.length} folhas, média de ${(tot/BATCH.length*100).toFixed(0)}% de acertos</h3><table>${ths.map(([n,p])=>`<tr><td>${esc(n)}</td><td><b>${p}%</b></td></tr>`).join('')}</table>${al.map(a=>`<p class="msg">⚠ ${esc(a)}</p>`).join('')}<textarea id="rp" readonly>${esc(pr)}</textarea><a class="btn" id="rcl" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(pr)}">Copiar e abrir o Claude</a><button class="btn alt" id="rcp">Só copiar</button><button class="btn alt" id="rpdf">Salvar relatório em PDF</button><button class="btn alt" id="rnew">Apagar dados</button>`;
+ $('#rep').scrollIntoView({behavior:'smooth'});
+}
+$('#rep').onclick=async e=>{
+ if(e.target.closest('#rnew')){const b=e.target.closest('#rnew');if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='Toque de novo para apagar tudo';return}BATCH=[];ANU={};saveB();$('#rep').innerHTML='';toast('Dados apagados');return}
+ if(e.target.closest('#rcl,#rcp')){try{await navigator.clipboard.writeText($('#rp').value);toast('Pedido copiado')}catch(_){}}
+};
+$('#bman').onclick=manual;
+loadB();
+$('#rep').addEventListener('change',e=>{if(e.target.id==='fp')RP=e.target.value;else if(e.target.id==='ft')RT=e.target.value;else return;report()});
+$('#bscan').onclick=startCam;
+$('#bfoto').onclick=()=>$('#foto').click();
+$('#foto').onchange=async e=>{const f=e.target.files[0];e.target.value='';FRESH=false;MAN=false;$('#mf').hidden=true;if(!f)return;const r=await correct(f);if(r===true)addB();else if(r!=='stop')showMf()};
+
+$('#bpdf').onclick=()=>{if(!Q.length){toast('Monte os documentos primeiro');return}window.print()};
+let DP=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e;$('#binst').hidden=false});
+$('#binst').onclick=async()=>{if(!DP)return;DP.prompt();await DP.userChoice;DP=null;$('#binst').hidden=true};
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#ios').hidden=false;
+$('#rep').addEventListener('click',e=>{if(e.target.closest('#rpdf')){document.body.classList.add('pr-rep');window.print()}});
+addEventListener('afterprint',()=>document.body.classList.remove('pr-rep'));
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
